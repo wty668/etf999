@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ETF行情通 - A股ETF行情与投教</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --dark:#b83030;--dark2:#cc4040;--gold:#f0c0c0;--gold-light:#f5dada;
+  --bg:#f5f6fa;--white:#fff;--text:#1a1a1a;--text2:#666;--text3:#999;
+  --border:#e8e8e8;--rise:#e74c3c;--fall:#27ae60;
+}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;
+  background:#3a1515;display:flex;justify-content:center;align-items:flex-start;
+  min-height:100vh;padding:20px 0;
+}
+.phone{
+  width:390px;height:844px;background:var(--bg);border-radius:44px;overflow:hidden;
+  box-shadow:0 0 0 3px #333,0 0 0 6px #1a1a1a,0 20px 60px rgba(0,0,0,.5);
+  position:relative;display:flex;flex-direction:column;
+}
+.phone-statusbar{
+  height:54px;background:var(--dark);display:flex;align-items:flex-end;
+  justify-content:space-between;padding:0 28px 8px;color:#fff;font-size:14px;font-weight:600;
+  flex-shrink:0;
+}
+.phone-nav{
+  height:48px;background:var(--dark);display:flex;align-items:center;
+  padding:0 12px;flex-shrink:0;gap:10px;
+}
+.phone-nav .nav-search{
+  flex:1;display:flex;align-items:center;background:rgba(255,255,255,.15);
+  border-radius:16px;padding:6px 12px;gap:6px;
+}
+.phone-nav .nav-search svg{width:14px;height:14px;color:rgba(255,255,255,.7);flex-shrink:0}
+.phone-nav .nav-search input{
+  flex:1;border:none;background:none;font-size:13px;color:#fff;outline:none;
+}
+.phone-nav .nav-search input::placeholder{color:rgba(255,255,255,.5)}
+.phone-nav .nav-title{color:#fff;font-size:15px;font-weight:600;white-space:nowrap}
+.phone-content{
+  flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+  scroll-behavior:smooth;
+}
+.phone-content::-webkit-scrollbar{display:none}
+.tab-bar{
+  height:83px;background:var(--white);display:flex;border-top:1px solid var(--border);
+  flex-shrink:0;
+}
+.tab-item{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:4px;cursor:pointer;transition:all .2s;
+}
+.tab-item svg{width:24px;height:24px;transition:all .2s}
+.tab-item span{font-size:10px;color:var(--text3);transition:all .2s}
+.tab-item.active svg path,.tab-item.active svg circle,.tab-item.active svg rect,.tab-item.active svg line{stroke:#b83030}
+.tab-item.active span{color:#b83030;font-weight:600}
+.page{display:none;flex-direction:column;min-height:100%}
+.page.active{display:flex}
+
+/* ===== BANNER ===== */
+.banner{position:relative;height:160px;overflow:hidden}
+.banner-track{display:flex;transition:transform .5s cubic-bezier(.4,0,.2,1);height:100%}
+.banner-slide{min-width:100%;height:100%;display:flex;align-items:center;padding:24px 28px;position:relative;overflow:hidden}
+.banner-slide::after{content:'';position:absolute;top:0;right:-20%;width:60%;height:200%;background:radial-gradient(ellipse,rgba(232,180,180,.15) 0%,transparent 70%);pointer-events:none}
+.banner-slide.s1{background:linear-gradient(135deg,#b83030,#d05050)}
+.banner-slide.s2{background:linear-gradient(135deg,#902030,#b84060)}
+.banner-slide.s3{background:linear-gradient(135deg,#a02828,#c84848)}
+.banner-tag{display:inline-block;background:rgba(232,180,180,.3);color:var(--gold-light);font-size:11px;padding:3px 12px;border-radius:12px;margin-bottom:8px;border:1px solid rgba(232,180,180,.4)}
+.banner-title{font-size:22px;font-weight:700;color:#fff;margin-bottom:6px;position:relative;z-index:1}
+.banner-desc{font-size:13px;color:rgba(255,255,255,.7);margin-bottom:12px;position:relative;z-index:1}
+.banner-btn{display:inline-block;background:linear-gradient(135deg,#f0c0c0,#d8a0a0);color:#fff;font-size:13px;padding:8px 24px;border-radius:20px;font-weight:500;position:relative;z-index:1;cursor:pointer}
+.banner-dots{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:2}
+.banner-dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.4);transition:all .3s}
+.banner-dot.active{background:#f0c0c0;width:18px;border-radius:3px}
+
+/* ===== SECTION ===== */
+.section{background:var(--white);margin:12px;border-radius:12px;overflow:hidden}
+.section-head{display:flex;justify-content:space-between;align-items:center;padding:16px 16px 12px}
+.section-title{font-size:17px;font-weight:600;color:var(--dark);display:flex;align-items:center;gap:8px}
+.section-title::before{content:'';width:3px;height:14px;background:var(--dark);border-radius:2px}
+.section-more{font-size:12px;color:var(--dark);cursor:pointer}
+
+/* ===== INDEX CARDS ===== */
+.index-cards{display:flex;padding:0 12px 14px;gap:8px}
+.index-card{flex:1;padding:14px 10px;border-radius:10px;text-align:center}
+.index-card.up{background:rgba(231,76,60,.06);border:1px solid rgba(231,76,60,.12)}
+.index-card.down{background:rgba(39,174,96,.06);border:1px solid rgba(39,174,96,.12)}
+.index-card .name{font-size:12px;color:var(--text2);margin-bottom:6px}
+.index-card .val{font-size:17px;font-weight:700;color:var(--text);margin-bottom:4px}
+.index-card .chg{font-size:12px;font-weight:500}
+.index-card .chg.up{color:var(--rise)}
+.index-card .chg.down{color:var(--fall)}
+
+/* ===== MARKET BADGE ===== */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:10px;font-size:10px}
+.badge.open{background:rgba(39,174,96,.15);color:var(--fall)}
+.badge.close{background:rgba(231,76,60,.15);color:var(--rise)}
+.badge-dot{width:5px;height:5px;border-radius:50%}
+.badge.open .badge-dot{background:var(--fall)}
+.badge.close .badge-dot{background:var(--rise)}
+
+/* ===== MARKET PERFORMANCE - NEW DESIGN ===== */
+.market-cats{display:flex;gap:6px;padding:0 16px 12px;overflow-x:auto}
+.market-cats::-webkit-scrollbar{display:none}
+.market-cat{
+  flex-shrink:0;padding:6px 14px;border-radius:14px;font-size:12px;color:var(--text2);
+  background:var(--bg);cursor:pointer;transition:all .2s;border:1px solid transparent;
+}
+.market-cat.active{background:var(--dark);color:#fff}
+
+.perf-overview{
+  display:flex;align-items:center;padding:12px 16px;background:#f9fafb;
+  margin:0 12px 12px;border-radius:10px;
+}
+.perf-stat{flex:1;text-align:center}
+.perf-stat .label{display:block;font-size:11px;color:var(--text3);margin-bottom:4px}
+.perf-stat .value{display:block;font-size:14px;font-weight:600;color:var(--text)}
+.perf-divider{width:1px;height:30px;background:var(--border)}
+
+.perf-tabs{display:flex;gap:6px}
+.perf-tab{
+  padding:4px 14px;border-radius:14px;font-size:12px;color:var(--text2);
+  background:var(--bg);cursor:pointer;transition:all .2s;
+}
+.perf-tab.active{background:var(--dark);color:#fff}
+
+/* Table */
+.tbl-head{display:flex;padding:8px 16px;border-bottom:1px solid var(--border)}
+.tbl-head span{font-size:11px;color:var(--text3)}
+.tbl-row{display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid #f8f8f8;cursor:pointer;transition:background .15s}
+.tbl-row:last-child{border-bottom:none}
+.tbl-row:active{background:#f9f9f9}
+.tbl-col-name{flex:2}
+.tbl-col-price{flex:1;text-align:center;font-size:14px;color:var(--text)}
+.tbl-col-chg{flex:1;text-align:right}
+.etf-name{font-size:14px;color:var(--text);font-weight:500}
+.etf-code{font-size:11px;color:var(--text3);margin-top:2px}
+.chg-badge{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:6px;min-width:60px;text-align:center}
+.chg-badge.up{background:rgba(231,76,60,.1);color:var(--rise)}
+.chg-badge.down{background:rgba(39,174,96,.1);color:var(--fall)}
+
+/* ===== HOT ETF - NEW DESIGN ===== */
+.hot-section-head{display:flex;justify-content:space-between;align-items:center;padding:16px 16px 10px}
+.hot-tags{display:flex;gap:6px;padding:0 16px 12px;overflow-x:auto}
+.hot-tags::-webkit-scrollbar{display:none}
+.hot-tag{
+  flex-shrink:0;padding:6px 16px;border-radius:14px;font-size:12px;
+  color:var(--text2);background:var(--bg);cursor:pointer;transition:all .2s;border:1px solid transparent;
+}
+.hot-tag.active{background:var(--dark);color:#fff}
+.hot-tag.sort-active{background:rgba(184,48,48,.12);color:var(--dark);border-color:rgba(184,48,48,.3)}
+
+.hot-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 12px 14px}
+.hot-card{
+  background:#f9fafb;border-radius:10px;padding:14px;border:1px solid #f0f0f0;
+  cursor:pointer;transition:all .15s;
+}
+.hot-card:active{background:#f0f0f0}
+.hot-card .hc-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.hot-card .hc-name{font-size:14px;color:var(--text);font-weight:600}
+.mini-tag{font-size:9px;color:var(--dark);background:rgba(184,48,48,.1);padding:1px 6px;border-radius:4px}
+.hot-card .hc-price-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+.hot-card .hc-price{font-size:16px;font-weight:700;color:var(--text)}
+.hot-card .hc-chg{font-size:13px;font-weight:600}
+.hot-card .hc-chg.up{color:var(--rise)}
+.hot-card .hc-chg.down{color:var(--fall)}
+.hot-card .hc-vol{font-size:11px;color:var(--text3)}
+
+/* ===== ARTICLES ===== */
+.art-item{display:flex;padding:14px 16px;border-bottom:1px solid #f5f5f5;cursor:pointer}
+.art-item:last-child{border-bottom:none}
+.art-info{flex:1;display:flex;flex-direction:column;justify-content:space-between;margin-right:14px}
+.art-title{font-size:14px;color:var(--text);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.art-meta{display:flex;align-items:center;gap:10px;margin-top:8px}
+.art-tag{font-size:10px;color:var(--dark);background:rgba(184,48,48,.1);padding:1px 8px;border-radius:4px}
+.art-time,.art-views{font-size:11px;color:var(--text3)}
+.art-cover{width:80px;height:56px;border-radius:8px;flex-shrink:0;background:linear-gradient(135deg,var(--dark2),var(--dark))}
+
+/* Risk */
+.risk{padding:10px 16px;text-align:left;background:var(--white);margin:0 12px 12px;border-radius:10px}
+.risk-text{font-size:11px;color:var(--text3);line-height:1.6}
+.risk-in-filter{margin:12px 0 0 0;border-radius:0;position:relative;z-index:1}
+
+/* ===== FILTER PAGE - NEW DESIGN ===== */
+.filter-search{padding:12px 16px;background:var(--white)}
+.search-box{display:flex;align-items:center;background:var(--bg);border-radius:20px;padding:10px 16px}
+.search-box svg{width:16px;height:16px;color:var(--text3);margin-right:8px;flex-shrink:0}
+.search-box input{flex:1;border:none;background:none;font-size:14px;color:var(--text);outline:none}
+.search-box input::placeholder{color:var(--text3)}
+
+.filter-cats{display:flex;gap:6px;padding:10px 16px;background:var(--white);border-bottom:1px solid var(--border);overflow-x:auto}
+.filter-cats::-webkit-scrollbar{display:none}
+.filter-cat{
+  flex-shrink:0;padding:6px 16px;border-radius:14px;font-size:13px;color:var(--text2);
+  background:var(--bg);cursor:pointer;transition:all .2s;border:1px solid transparent;
+}
+.filter-cat.active{background:var(--dark);color:#fff}
+
+.filter-subcats{display:flex;gap:6px;padding:10px 16px;background:var(--white);border-bottom:1px solid var(--border);overflow-x:auto}
+.filter-subcats::-webkit-scrollbar{display:none}
+.filter-subcat{
+  flex-shrink:0;padding:4px 12px;border-radius:10px;font-size:11px;color:var(--text2);
+  background:#f0f0f0;cursor:pointer;transition:all .2s;
+}
+.filter-opt.active{background:rgba(184,48,48,.1);color:var(--dark);border-color:rgba(184,48,48,.3)}
+.filter-subcat.active{background:rgba(184,48,48,.1);color:var(--dark);border-color:rgba(184,48,48,.3)}
+
+.filter-list-head{display:flex;padding:12px 16px;background:var(--white);border-bottom:1px solid var(--border)}
+.filter-list-head span{flex:1;font-size:11px;color:var(--text3);text-align:center;cursor:pointer}
+.filter-list-head span:first-child{text-align:left;flex:1.5}
+.filter-list-head span:last-child{text-align:right}
+.filter-list-head span.sorted{color:#b83030}
+
+.filter-list{background:var(--white)}
+.filter-etf{display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid #f8f8f8;cursor:pointer}
+.filter-etf:last-child{border-bottom:none}
+.filter-etf:active{background:#f9f9f9}
+.fe-name{flex:1.5}
+.fe-name .fn{font-size:14px;color:var(--text);font-weight:500}
+.fe-name .fc{font-size:11px;color:var(--text3);margin-top:2px}
+.fe-tags{display:flex;gap:4px;margin-top:4px}
+.fe-tag{font-size:9px;color:var(--dark);background:rgba(184,48,48,.1);padding:1px 6px;border-radius:4px}
+.fe-price{flex:1;text-align:center;font-size:14px;color:var(--text)}
+.fe-chg{flex:1;text-align:right;font-size:14px;font-weight:600}
+.fe-chg.up{color:var(--rise)}
+.fe-chg.down{color:var(--fall)}
+.fe-vol{flex:1;text-align:right;font-size:12px;color:var(--text2)}
+
+/* ===== EDUCATE ===== */
+.edu-banner{background:linear-gradient(135deg,var(--dark),var(--dark2),var(--dark));padding:24px 20px;position:relative;overflow:hidden}
+.edu-banner::before{content:'';position:absolute;top:-50%;right:-20%;width:60%;height:200%;background:radial-gradient(ellipse,rgba(232,180,180,.1) 0%,transparent 70%)}
+.edu-banner *{position:relative;z-index:1}
+.edu-banner .eb-title{font-size:20px;font-weight:700;color:#fff;margin-bottom:6px}
+.edu-banner .eb-sub{font-size:13px;color:rgba(255,255,255,.7)}
+.edu-stats{display:flex;margin-top:18px}
+.edu-stat{flex:1;text-align:center}
+.edu-stat .num{display:block;font-size:18px;font-weight:600;color:#f0c0c0}
+.edu-stat .lbl{display:block;font-size:11px;color:rgba(255,255,255,.6);margin-top:4px}
+
+.edu-cats{background:var(--white);padding:12px 0;border-bottom:1px solid var(--border);overflow-x:auto}
+.edu-cats::-webkit-scrollbar{display:none}
+.edu-cats-inner{display:inline-flex;padding:0 12px;gap:8px}
+.edu-cat{display:inline-flex;flex-direction:column;align-items:center;padding:10px 16px;border-radius:12px;background:var(--bg);min-width:64px;cursor:pointer;transition:all .2s}
+.edu-cat.active{background:linear-gradient(135deg,#d05050,#b83030)}
+.edu-cat .ec-icon{font-size:20px;margin-bottom:4px}
+.edu-cat .ec-name{font-size:12px;color:var(--text2)}
+.edu-cat.active .ec-name{color:#fff}
+
+.edu-list{padding:12px}
+.edu-item{display:flex;background:var(--white);border-radius:12px;padding:14px;margin-bottom:10px;box-shadow:0 1px 6px rgba(0,0,0,.04);cursor:pointer;transition:all .15s}
+.edu-item:active{opacity:.9}
+.edu-cover{width:90px;height:64px;border-radius:8px;flex-shrink:0;margin-right:14px;background:linear-gradient(135deg,var(--dark2),var(--dark));display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.edu-cover .video-tag{position:absolute;bottom:4px;right:4px;background:rgba(0,0,0,.6);color:#fff;font-size:9px;padding:2px 6px;border-radius:4px;display:flex;align-items:center;gap:2px}
+.edu-info{flex:1;display:flex;flex-direction:column;justify-content:space-between}
+.edu-info .ei-title{font-size:14px;color:var(--text);font-weight:500;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.edu-info .ei-desc{font-size:12px;color:var(--text3);margin-top:4px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.edu-info .ei-meta{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.ei-left{display:flex;gap:8px}
+.ei-tag{font-size:10px;color:var(--dark);background:rgba(184,48,48,.1);padding:1px 8px;border-radius:4px}
+.ei-level{font-size:10px;color:var(--text2);background:var(--bg);padding:1px 8px;border-radius:4px}
+.ei-views{font-size:11px;color:var(--text3)}
+
+/* Quick Start */
+.quick-section{margin:12px;background:var(--white);border-radius:12px;padding:16px;box-shadow:0 1px 6px rgba(0,0,0,.04)}
+.quick-title{font-size:16px;font-weight:600;color:var(--dark);margin-bottom:14px;display:flex;align-items:center;gap:6px}
+.step-item{display:flex;padding:12px 0;border-bottom:1px solid #f5f5f5}
+.step-item:last-child{border-bottom:none}
+.step-num{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,#d05050,#b83030);color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-right:12px}
+.step-content .st-title{font-size:14px;color:var(--text);font-weight:500;margin-bottom:4px}
+.step-content .st-desc{font-size:12px;color:var(--text3);line-height:1.5}
+
+/* FAQ */
+.faq-section{margin:12px;background:var(--white);border-radius:12px;padding:16px;box-shadow:0 1px 6px rgba(0,0,0,.04)}
+.faq-item{border-bottom:1px solid #f5f5f5}
+.faq-item:last-child{border-bottom:none}
+.faq-q{display:flex;align-items:center;padding:12px 0;cursor:pointer}
+.faq-badge{width:20px;height:20px;border-radius:5px;background:#d05050;color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-right:10px}
+.faq-q-text{flex:1;font-size:14px;color:var(--text);line-height:1.4}
+.faq-arrow{font-size:10px;color:var(--text3);transition:transform .2s}
+.faq-item.open .faq-arrow{transform:rotate(180deg)}
+.faq-a{display:none;padding:0 0 12px 30px}
+.faq-item.open .faq-a{display:flex;align-items:flex-start}
+.faq-a-badge{width:20px;height:20px;border-radius:5px;background:var(--dark);color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-right:10px}
+.faq-a-text{font-size:13px;color:var(--text2);line-height:1.6}
+
+@keyframes fadeInUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.section{animation:fadeInUp .4s ease both}
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="phone-statusbar">
+    <span class="time" id="statusTime">9:41</span>
+    <div class="icons">
+      <svg width="16" height="12" viewBox="0 0 16 12"><rect x="0" y="6" width="3" height="6" rx="1" fill="#fff"/><rect x="4.5" y="4" width="3" height="8" rx="1" fill="#fff"/><rect x="9" y="1" width="3" height="11" rx="1" fill="#fff"/><rect x="13.5" y="0" width="3" height="12" rx="1" fill="#fff" opacity=".3"/></svg>
+      <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 2C5.5 2 3.2 3 1.5 4.5L0 3c2-1.8 4.8-3 8-3s6 1.2 8 3l-1.5 1.5C12.8 3 10.5 2 8 2z" fill="#fff"/><path d="M8 5.5c-1.7 0-3.2.7-4.3 1.7L2 5.5C3.5 4.2 5.6 3.5 8 3.5s4.5.7 6 2l-1.7 1.7C11.2 6.2 9.7 5.5 8 5.5z" fill="#fff"/><circle cx="8" cy="9.5" r="1.5" fill="#fff"/></svg>
+      <svg width="24" height="12" viewBox="0 0 24 12"><rect x="0" y="1" width="20" height="10" rx="2" stroke="#fff" stroke-width="1" fill="none"/><rect x="1.5" y="2.5" width="14" height="7" rx="1" fill="#fff"/><rect x="21" y="4" width="2" height="4" rx="1" fill="#fff" opacity=".4"/></svg>
+    </div>
+  </div>
+
+  <div class="phone-nav">
+    <div class="nav-search" id="navSearch">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" placeholder="搜索ETF" id="navSearchInput">
+    </div>
+    <div class="nav-title" id="navTitle">ETF行情通</div>
+  </div>
+
+  <div class="phone-content" id="content">
+
+    <!-- ===== HOME PAGE ===== -->
+    <div class="page active" id="page-home">
+      <div class="banner" id="banner">
+        <div class="banner-track" id="bannerTrack">
+          <div class="banner-slide s1"><div><div class="banner-tag">热门推荐</div><div class="banner-title">沪深300ETF</div><div class="banner-desc">跟踪A股核心资产，一键配置大盘蓝筹</div><div class="banner-btn">立即查看</div></div></div>
+          <div class="banner-slide s2"><div><div class="banner-tag">行业热点</div><div class="banner-title">半导体ETF</div><div class="banner-desc">国产替代加速，芯片产业链投资机遇</div><div class="banner-btn">了解更多</div></div></div>
+          <div class="banner-slide s3"><div><div class="banner-tag">投教专区</div><div class="banner-title">ETF投资学堂</div><div class="banner-desc">从入门到精通，掌握ETF投资技巧</div><div class="banner-btn">开始学习</div></div></div>
+        </div>
+        <div class="banner-dots" id="bannerDots"><div class="banner-dot active"></div><div class="banner-dot"></div><div class="banner-dot"></div></div>
+      </div>
+
+      <div class="section">
+        <div class="section-head">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span class="section-title">A股指数</span>
+            <span class="badge open" id="marketBadge"><span class="badge-dot"></span><span id="marketStatus">交易中</span></span>
+          </div>
+          <span style="font-size:11px;color:var(--text3)" id="marketTime"></span>
+        </div>
+        <div class="index-cards">
+          <div class="index-card up"><div class="name">上证指数</div><div class="val">3,052.37</div><div class="chg up">+12.45 (+0.41%)</div></div>
+          <div class="index-card down"><div class="name">深证成指</div><div class="val">9,856.21</div><div class="chg down">-28.63 (-0.29%)</div></div>
+          <div class="index-card up"><div class="name">创业板指</div><div class="val">1,923.58</div><div class="chg up">+8.92 (+0.47%)</div></div>
+        </div>
+      </div>
+
+      <!-- ETF市场表现 - 8分类 -->
+      <div class="section">
+        <div class="section-head">
+          <span class="section-title">ETF市场表现</span>
+          <div class="perf-tabs" id="perfTabs">
+            <div class="perf-tab active" data-tab="rise">涨幅榜</div>
+            <div class="perf-tab" data-tab="fall">跌幅榜</div>
+            <span class="section-more" id="perfMore" style="margin-left:8px">更多 ></span>
+          </div>
+        </div>
+        <div class="market-cats" id="marketCats"></div>
+        <div class="perf-overview">
+          <div class="perf-stat"><span class="label">ETF总数</span><span class="value" id="mTotal">862</span></div>
+          <div class="perf-divider"></div>
+          <div class="perf-stat"><span class="label">上涨</span><span class="value" style="color:var(--rise)" id="mRise">456</span></div>
+          <div class="perf-divider"></div>
+          <div class="perf-stat"><span class="label">下跌</span><span class="value" style="color:var(--fall)" id="mFall">389</span></div>
+          <div class="perf-divider"></div>
+          <div class="perf-stat"><span class="label">总成交额</span><span class="value">1,285亿</span></div>
+        </div>
+        <div id="perfList"></div>
+      </div>
+
+      <!-- 热门ETF指数 - 宽基/行业/主题 + 涨跌筛选 同一行 -->
+      <div class="section">
+        <div class="section-head">
+          <span class="section-title">热门ETF指数</span>
+          <span class="section-more" id="hotMore">更多 ></span>
+        </div>
+        <div class="hot-tags" id="hotTags"></div>
+        <div class="hot-grid" id="hotGrid"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-head">
+          <span class="section-title">投教精选</span>
+          <span class="section-more">更多 ></span>
+        </div>
+        <div id="artList"></div>
+      </div>
+
+      <div class="risk"><span class="risk-text">风险提示：平台所有信息展示均为客观数据，任何信息或意见不构成投资建议或承诺，请谨慎参考。市场有风险，投资需谨慎。</span></div>
+    </div>
+
+    <!-- ===== FILTER PAGE - NEW DESIGN ===== -->
+    <div class="page" id="page-filter">
+      <div class="filter-search">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" placeholder="搜索ETF代码/名称" id="searchInput" oninput="filterETFs()">
+        </div>
+      </div>
+      <div class="filter-cats" id="filterCats"></div>
+      <div class="filter-subcats" id="filterSubcats"></div>
+      <div class="filter-list-head">
+        <span data-sort="name">名称</span>
+        <span data-sort="price">最新价</span>
+        <span data-sort="chg">涨跌幅</span>
+        <span data-sort="vol">成交额</span>
+      </div>
+      <div class="filter-list" id="filterList"></div>
+      <div class="risk risk-in-filter"><span class="risk-text">风险提示：平台所有信息展示均为客观数据，任何信息或意见不构成投资建议或承诺，请谨慎参考。市场有风险，投资需谨慎。</span></div>
+    </div>
+
+    <!-- ===== EDUCATE PAGE ===== -->
+    <div class="page" id="page-educate">
+      <div class="edu-banner">
+        <div class="eb-title">ETF投资学堂</div>
+        <div class="eb-sub">从入门到精通，掌握ETF投资技巧</div>
+        <div class="edu-stats">
+          <div class="edu-stat"><span class="num" id="eduArticleCount">128</span><span class="lbl">篇文章</span></div>
+          <div class="edu-stat"><span class="num" id="eduVideoCount">36</span><span class="lbl">个视频</span></div>
+          <div class="edu-stat"><span class="num" id="eduReadCount">12.5万</span><span class="lbl">次阅读</span></div>
+        </div>
+      </div>
+      <div class="edu-cats">
+        <div class="edu-cats-inner" id="eduCats"></div>
+      </div>
+      <div class="edu-list" id="eduList"></div>
+      <div class="quick-section">
+        <div class="quick-title">快速入门</div>
+        <div class="step-item"><div class="step-num">1</div><div class="step-content"><div class="st-title">了解ETF基本概念</div><div class="st-desc">ETF是交易型开放式指数基金，兼具股票和基金的优点</div></div></div>
+        <div class="step-item"><div class="step-num">2</div><div class="step-content"><div class="st-title">选择合适的ETF</div><div class="st-desc">根据投资目标、风险偏好选择合适的ETF品种</div></div></div>
+        <div class="step-item"><div class="step-num">3</div><div class="step-content"><div class="st-title">开立证券账户</div><div class="st-desc">在证券公司开立A股账户，即可交易ETF</div></div></div>
+        <div class="step-item"><div class="step-num">4</div><div class="step-content"><div class="st-title">开始交易</div><div class="st-desc">像买卖股票一样，在交易时间买卖ETF份额</div></div></div>
+      </div>
+      <div class="faq-section">
+        <div class="quick-title">常见问题</div>
+        <div id="faqList"></div>
+      </div>
+      <div class="risk"><span class="risk-text">风险提示：平台所有信息展示均为客观数据，任何信息或意见不构成投资建议或承诺，请谨慎参考。市场有风险，投资需谨慎。</span></div>
+      <div style="height:20px"></div>
+    </div>
+
+  </div>
+
+  <div class="tab-bar">
+    <div class="tab-item active" data-page="home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="none"/></svg>
+      <span>发现</span>
+    </div>
+    <div class="tab-item" data-page="filter">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="16" y2="12"/><line x1="4" y1="18" x2="12" y2="18"/><circle cx="18" cy="12" r="3"/><line x1="20.2" y1="14.2" x2="22" y2="16"/></svg>
+      <span>ETF筛选</span>
+    </div>
+    <div class="tab-item" data-page="educate">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+      <span>ETF投教</span>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== DATA (JSON-driven, backend-updatable) =====================
+const etfData=[
+  {name:'沪深300ETF',code:'510300',price:'4.052',chg:0.52,vol:'15.2亿',tags:['宽基'],cat:'宽基',sub:'大盘'},
+  {name:'创业板ETF',code:'159915',price:'2.156',chg:0.89,vol:'12.8亿',tags:['宽基'],cat:'宽基',sub:'成长'},
+  {name:'中证500ETF',code:'510500',price:'6.328',chg:-0.35,vol:'8.5亿',tags:['宽基'],cat:'宽基',sub:'中小盘'},
+  {name:'半导体ETF',code:'512480',price:'1.256',chg:2.35,vol:'25.6亿',tags:['行业'],cat:'行业',sub:'科技'},
+  {name:'新能源ETF',code:'516160',price:'1.892',chg:1.68,vol:'18.3亿',tags:['行业'],cat:'行业',sub:'新能源'},
+  {name:'医药ETF',code:'512010',price:'0.856',chg:-1.25,vol:'9.2亿',tags:['行业'],cat:'行业',sub:'医药'},
+  {name:'黄金ETF',code:'518880',price:'4.568',chg:0.75,vol:'6.8亿',tags:['商品'],cat:'商品',sub:'贵金属'},
+  {name:'纳斯达克ETF',code:'513100',price:'1.235',chg:1.52,vol:'5.6亿',tags:['跨境'],cat:'跨境',sub:'美股'},
+  {name:'中证红利ETF',code:'515180',price:'1.456',chg:-0.42,vol:'3.2亿',tags:['宽基'],cat:'宽基',sub:'红利'},
+  {name:'芯片ETF',code:'159995',price:'1.125',chg:2.18,vol:'22.5亿',tags:['行业'],cat:'行业',sub:'科技'},
+  {name:'军工ETF',code:'512660',price:'1.368',chg:0.95,vol:'7.5亿',tags:['行业'],cat:'行业',sub:'国防'},
+  {name:'银行ETF',code:'512800',price:'1.256',chg:-0.18,vol:'4.8亿',tags:['行业'],cat:'行业',sub:'金融'},
+  {name:'消费ETF',code:'159928',price:'1.892',chg:0.62,vol:'3.5亿',tags:['行业'],cat:'行业',sub:'消费'},
+  {name:'传媒ETF',code:'512980',price:'0.956',chg:-0.85,vol:'2.8亿',tags:['行业'],cat:'行业',sub:'TMT'},
+  {name:'5GETF',code:'515050',price:'1.125',chg:1.35,vol:'5.2亿',tags:['行业'],cat:'行业',sub:'通信'},
+  {name:'AIETF',code:'515070',price:'1.368',chg:3.25,vol:'8.6亿',tags:['主题'],cat:'主题',sub:'人工智能'},
+  {name:'碳中和ETF',code:'516070',price:'1.125',chg:1.85,vol:'4.2亿',tags:['主题'],cat:'主题',sub:'环保'},
+  {name:'恒生科技ETF',code:'513130',price:'0.856',chg:-0.95,vol:'12.5亿',tags:['跨境','T0'],cat:'T0',sub:'港股'},
+  {name:'日经ETF',code:'513520',price:'1.235',chg:0.65,vol:'3.8亿',tags:['跨境','T0'],cat:'T0',sub:'日股'},
+  {name:'德国ETF',code:'513030',price:'1.456',chg:0.32,vol:'2.1亿',tags:['跨境','T0'],cat:'T0',sub:'欧股'},
+  {name:'国债ETF',code:'511010',price:'102.35',chg:0.08,vol:'1.5亿',tags:['债券','T0'],cat:'债券',sub:'利率债'},
+  {name:'可转债ETF',code:'511380',price:'1.125',chg:-0.15,vol:'0.8亿',tags:['债券','T0'],cat:'债券',sub:'可转债'},
+  {name:'货币基金ETF',code:'511880',price:'100.02',chg:0.01,vol:'25.6亿',tags:['货币','T0'],cat:'货币',sub:'场内货币'},
+  {name:'银华日利',code:'511880',price:'100.15',chg:0.02,vol:'18.3亿',tags:['货币','T0'],cat:'货币',sub:'场内货币'}
+];
+
+const articles=[
+  {id:1,title:'ETF投资入门：从零开始了解交易型开放式指数基金',tag:'基础知识',time:'2024-01-15',views:'1.2万'},
+  {id:2,title:'宽基ETF vs 行业ETF：如何选择适合自己的ETF？',tag:'投资策略',time:'2024-01-12',views:'8.5千'},
+  {id:3,title:'2024年A股市场展望：ETF配置策略分析',tag:'市场分析',time:'2024-01-10',views:'2.1万'},
+  {id:4,title:'ETF定投策略：时间的朋友',tag:'投资策略',time:'2024-01-08',views:'9.2千'},
+  {id:5,title:'半导体行业深度分析：国产替代加速推进',tag:'行业研究',time:'2024-01-05',views:'1.5万'}
+];
+
+// ===== EDUCATE DATA (JSON-driven, backend-updatable) =====
+const eduData={
+  stats:{articles:128,videos:36,reads:'12.5万'},
+  categories:[
+    {id:'all',name:'全部',icon:'📚'},
+    {id:'basic',name:'基础知识',icon:'📖'},
+    {id:'strategy',name:'投资策略',icon:'📈'},
+    {id:'analysis',name:'市场分析',icon:'🔍'},
+    {id:'risk',name:'风险管理',icon:'🛡️'},
+    {id:'advanced',name:'进阶技巧',icon:'🎯'}
+  ],
+  content:[
+    {id:'e1',title:'ETF基础知识：什么是ETF？',desc:'全面介绍ETF的定义、特点和运作机制',type:'article',tag:'基础知识',level:'入门',views:'2.3万',duration:''},
+    {id:'e2',title:'ETF交易规则详解',desc:'交易时间、交易单位、涨跌幅限制等规则说明',type:'article',tag:'基础知识',level:'入门',views:'1.8万',duration:''},
+    {id:'e3',title:'ETF vs 基金 vs 股票',desc:'对比分析ETF、开放式基金和股票的异同点',type:'article',tag:'基础知识',level:'入门',views:'1.5万',duration:''},
+    {id:'e4',title:'ETF定投策略实战教程',desc:'如何通过定投ETF实现长期财富积累',type:'video',tag:'投资策略',level:'进阶',views:'1.2万',duration:'15:30'},
+    {id:'e5',title:'行业ETF轮动策略',desc:'如何把握行业轮动机会，优化ETF配置',type:'article',tag:'投资策略',level:'进阶',views:'9.5千',duration:''},
+    {id:'e6',title:'A股市场周报：ETF资金流向分析',desc:'本周ETF市场资金流入流出情况解读',type:'article',tag:'市场分析',level:'进阶',views:'1.1万',duration:''},
+    {id:'e7',title:'ETF风险管理指南',desc:'如何控制ETF投资风险，保护本金安全',type:'article',tag:'风险管理',level:'进阶',views:'8.2千',duration:''},
+    {id:'e8',title:'如何设置ETF止损止盈',desc:'科学的止损止盈方法，让收益落袋为安',type:'article',tag:'风险管理',level:'进阶',views:'7.3千',duration:''},
+    {id:'e9',title:'跨境ETF投资指南',desc:'如何通过ETF投资海外市场',type:'video',tag:'进阶技巧',level:'高级',views:'6.8千',duration:'22:15'},
+    {id:'e10',title:'ETF套利策略解析',desc:'一二级市场套利、跨市场套利等高级策略',type:'article',tag:'进阶技巧',level:'高级',views:'5.5千',duration:''},
+    {id:'e11',title:'ETF组合构建方法',desc:'如何构建适合自己的ETF投资组合',type:'article',tag:'投资策略',level:'进阶',views:'7.1千',duration:''},
+    {id:'e12',title:'新手必看：ETF开户与交易全流程',desc:'从开户到第一笔交易的完整操作指南',type:'video',tag:'基础知识',level:'入门',views:'2.0万',duration:'10:45'}
+  ],
+  faq:[
+    {q:'ETF和股票有什么区别？',a:'ETF是基金，投资于一篮子股票；股票是单一公司的股权。ETF具有分散风险、费用低、透明度高等特点。'},
+    {q:'ETF可以在哪里购买？',a:'ETF可以在证券公司开立A股账户后，像买卖股票一样在交易所交易。也可以通过场外申购ETF联接基金。'},
+    {q:'ETF的交易费用是多少？',a:'ETF交易佣金与股票相同，一般为万分之2.5-3，无印花税。管理费率约0.5%/年，托管费率约0.1%/年。'},
+    {q:'ETF适合长期投资吗？',a:'是的，ETF非常适合长期投资。宽基ETF跟踪大盘指数，长期来看能够分享经济增长的红利。'},
+    {q:'如何选择合适的ETF？',a:'可以从跟踪指数、基金规模、流动性、费率等维度进行选择。新手建议从宽基ETF开始。'},
+    {q:'ETF的最小买入单位是多少？',a:'ETF的最小买入单位为100份（1手），部分ETF价格在1元左右，几百元即可开始投资。'},
+    {q:'ETF会清盘吗？',a:'当ETF规模持续低于5000万且连续60个工作日时，基金公司可能会选择清盘。选择规模较大的ETF可以降低清盘风险。'},
+    {q:'什么是ETF折溢价？',a:'ETF在二级市场的交易价格与基金净值之间的差异就是折溢价。溢价表示交易价格高于净值，折价表示交易价格低于净值。'}
+  ]
+};
+
+const tagMap={basic:'基础知识',strategy:'投资策略',analysis:'市场分析',risk:'风险管理',advanced:'进阶技巧'};
+
+// ===== BANNER =====
+let bannerIdx=0;
+const bannerTrack=document.getElementById('bannerTrack');
+const bannerDots=document.getElementById('bannerDots').children;
+function slideBanner(){
+  bannerIdx=(bannerIdx+1)%3;
+  bannerTrack.style.transform=`translateX(-${bannerIdx*100}%)`;
+  Array.from(bannerDots).forEach((d,i)=>d.classList.toggle('active',i===bannerIdx));
+}
+setInterval(slideBanner,4000);
+
+// ===== TIME =====
+function updateTime(){
+  const n=new Date();
+  const h=String(n.getHours()).padStart(2,'0');
+  const m=String(n.getMinutes()).padStart(2,'0');
+  document.getElementById('statusTime').textContent=h+':'+m;
+  const wd=['日','一','二','三','四','五','六'];
+  document.getElementById('marketTime').textContent=`${n.getMonth()+1}月${n.getDate()}日 周${wd[n.getDay()]} ${h}:${m}`;
+  const isTrade=(n.getHours()===9&&n.getMinutes()>=30)||(n.getHours()===10)||(n.getHours()===11&&n.getMinutes()<=30)||(n.getHours()>=13&&n.getHours()<15);
+  const badge=document.getElementById('marketBadge');
+  const status=document.getElementById('marketStatus');
+  badge.className='badge '+(isTrade?'open':'close');
+  status.textContent=isTrade?'交易中':'已休市';
+}
+updateTime();setInterval(updateTime,60000);
+
+// ===== TAB SWITCH =====
+const tabs=document.querySelectorAll('.tab-item');
+const pages=document.querySelectorAll('.page');
+const navTitle=document.getElementById('navTitle');
+const titles={home:'发现',filter:'ETF筛选',educate:'ETF投教'};
+function switchTab(pg){
+  tabs.forEach(t=>t.classList.remove('active'));
+  document.querySelector('[data-page="'+pg+'"]').classList.add('active');
+  pages.forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+pg).classList.add('active');
+  navTitle.textContent=titles[pg];
+  document.getElementById('content').scrollTop=0;
+  // 只有发现页显示顶部搜索框，筛选页和投教页隐藏（筛选页有自己的搜索框）
+  document.getElementById('navSearch').style.display=(pg==='home')?'flex':'none';
+  // 筛选页和投教页隐藏导航栏标题
+  document.getElementById('navTitle').style.display=(pg==='home')?'':'none';
+  // 清空搜索框
+  document.getElementById('navSearchInput').value='';
+}
+tabs.forEach(tab=>{
+  tab.addEventListener('click',()=>switchTab(tab.dataset.page));
+});
+
+// 顶部搜索框逻辑（仅在发现页显示）
+const navSearchInput=document.getElementById('navSearchInput');
+navSearchInput.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){
+    const val=navSearchInput.value.trim();
+    if(!val)return;
+    const found=etfData.find(etf=>etf.code===val||etf.name.includes(val));
+    if(found){
+      alert('跳转到ETF详情页：'+found.name+' ('+found.code+')\n当前为演示模式，实际将跳转至详情页');
+    }else{
+      alert('未找到匹配的ETF，请检查代码或名称');
+    }
+  }
+});
+
+// "更多" 按钮跳转到ETF筛选页
+document.getElementById('perfMore').addEventListener('click',()=>switchTab('filter'));
+document.getElementById('hotMore').addEventListener('click',()=>switchTab('filter'));
+
+// ===== MARKET PERFORMANCE - 8 CATEGORIES =====
+const marketCats=['全部','行业','主题','T+0','跨境','商品','债券','货币'];
+let activeMarketCat='全部';
+let perfTab='rise';
+
+function renderMarketCats(){
+  document.getElementById('marketCats').innerHTML=marketCats.map(c=>`<div class="market-cat ${c===activeMarketCat?'active':''}" data-cat="${c}">${c}</div>`).join('');
+}
+renderMarketCats();
+
+document.getElementById('marketCats').addEventListener('click',e=>{
+  const t=e.target.closest('.market-cat');
+  if(!t)return;
+  activeMarketCat=t.dataset.cat;
+  renderMarketCats();
+  updateMarketStats();
+  renderPerfList();
+});
+
+function updateMarketStats(){
+  const filtered=activeMarketCat==='全部'?etfData:etfData.filter(e=>e.cat===activeMarketCat||e.tags.includes(activeMarketCat));
+  const rise=filtered.filter(e=>e.chg>0).length;
+  const fall=filtered.filter(e=>e.chg<0).length;
+  document.getElementById('mTotal').textContent=filtered.length;
+  document.getElementById('mRise').textContent=rise;
+  document.getElementById('mFall').textContent=fall;
+}
+
+document.getElementById('perfTabs').addEventListener('click',e=>{
+  const t=e.target.closest('.perf-tab');
+  if(!t)return;
+  perfTab=t.dataset.tab;
+  document.querySelectorAll('#perfTabs .perf-tab').forEach(x=>x.classList.toggle('active',x===t));
+  renderPerfList();
+});
+
+function renderPerfList(){
+  let list=activeMarketCat==='全部'?[...etfData]:etfData.filter(e=>e.cat===activeMarketCat||e.tags.includes(activeMarketCat));
+  list.sort((a,b)=>perfTab==='rise'?b.chg-a.chg:a.chg-b.chg);
+  list=list.slice(0,5);
+  const container=document.getElementById('perfList');
+  container.innerHTML='<div class="tbl-head"><span class="tbl-col-name" style="flex:2">名称/代码</span><span class="tbl-col-price" style="flex:1;text-align:center">最新价</span><span class="tbl-col-chg" style="flex:1;text-align:right">涨跌幅</span></div>'+
+    list.map(e=>`<div class="tbl-row"><div class="tbl-col-name"><div class="etf-name">${e.name}</div><div class="etf-code">${e.code}</div></div><span class="tbl-col-price">${e.price}</span><div class="tbl-col-chg"><span class="chg-badge ${e.chg>=0?'up':'down'}">${e.chg>=0?'+':''}${e.chg}%</span></div></div>`).join('');
+}
+renderPerfList();
+
+// ===== HOT ETF - 宽基/行业/主题 + 涨跌筛选 同一行 =====
+const hotCats=['宽基','行业','主题'];
+const hotSorts=[{key:'rise',label:'涨幅'},{key:'fall',label:'跌幅'}];
+let hotCat='宽基';
+let hotSort='rise';
+
+function renderHotTags(){
+  const catHtml=hotCats.map(c=>`<div class="hot-tag ${c===hotCat?'active':''}" data-type="cat" data-cat="${c}">${c}</div>`).join('');
+  const sortHtml=hotSorts.map(s=>`<div class="hot-tag ${s.key===hotSort?'sort-active':''}" data-type="sort" data-sort="${s.key}">${s.label}</div>`).join('');
+  document.getElementById('hotTags').innerHTML=catHtml+'<span style="width:1px;height:20px;background:var(--border);margin:0 4px;flex-shrink:0"></span>'+sortHtml;
+}
+renderHotTags();
+
+document.getElementById('hotTags').addEventListener('click',e=>{
+  const t=e.target.closest('.hot-tag');
+  if(!t)return;
+  if(t.dataset.type==='cat'){
+    hotCat=t.dataset.cat;
+  }else if(t.dataset.type==='sort'){
+    hotSort=t.dataset.sort;
+  }
+  renderHotTags();
+  renderHotGrid();
+});
+
+function renderHotGrid(){
+  let list=etfData.filter(e=>e.cat===hotCat);
+  if(hotSort==='rise')list=list.filter(e=>e.chg>0).sort((a,b)=>b.chg-a.chg);
+  else if(hotSort==='fall')list=list.filter(e=>e.chg<0).sort((a,b)=>a.chg-b.chg);
+  document.getElementById('hotGrid').innerHTML=list.slice(0,6).map(e=>`<div class="hot-card"><div class="hc-head"><span class="hc-name">${e.name}</span><div>${e.tags.map(t=>`<span class="mini-tag">${t}</span>`).join('')}</div></div><div class="hc-price-row"><span class="hc-price">${e.price}</span><span class="hc-chg ${e.chg>=0?'up':'down'}">${e.chg>=0?'+':''}${e.chg}%</span></div><div class="hc-vol">成交额 ${e.vol}</div></div>`).join('');
+}
+renderHotGrid();
+
+// ===== ARTICLES =====
+document.getElementById('artList').innerHTML=articles.map(a=>`<div class="art-item"><div class="art-info"><div class="art-title">${a.title}</div><div class="art-meta"><span class="art-tag">${a.tag}</span><span class="art-time">${a.time}</span><span class="art-views">${a.views}阅读</span></div></div><div class="art-cover"></div></div>`).join('');
+
+// ===== FILTER - NEW DESIGN =====
+const filterCats=['全部','宽基','行业','主题','T+0','跨境','商品','债券','货币'];
+const subCats={
+  '全部':[],
+  '宽基':['大盘','中小盘','成长','红利','价值'],
+  '行业':['科技','新能源','医药','金融','消费','国防','通信','TMT'],
+  '主题':['人工智能','碳中和','ESG','数字经济'],
+  'T+0':['港股','美股','日股','欧股','债券','货币'],
+  '跨境':['港股','美股','日股','欧股','新兴市场'],
+  '商品':['黄金','原油','豆粕','有色金属'],
+  '债券':['利率债','信用债','可转债'],
+  '货币':['场内货币']
+};
+let activeFilterCat='全部';
+let activeFilterSub='全部';
+let sortField='chg',sortDir='desc';
+
+function renderFilterCats(){
+  document.getElementById('filterCats').innerHTML=filterCats.map(c=>`<div class="filter-cat ${c===activeFilterCat?'active':''}" data-cat="${c}">${c}</div>`).join('');
+  renderFilterSubcats();
+}
+renderFilterCats();
+
+function renderFilterSubcats(){
+  const subs=subCats[activeFilterCat]||[];
+  if(subs.length===0){
+    document.getElementById('filterSubcats').style.display='none';
+  }else{
+    document.getElementById('filterSubcats').style.display='flex';
+    document.getElementById('filterSubcats').innerHTML=[{l:'全部',v:'全部'},...subs.map(s=>({l:s,v:s}))].map(o=>`<div class="filter-subcat ${o.v===activeFilterSub?'active':''}" data-sub="${o.v}">${o.l}</div>`).join('');
+  }
+}
+
+document.getElementById('filterCats').addEventListener('click',e=>{
+  const t=e.target.closest('.filter-cat');
+  if(!t)return;
+  activeFilterCat=t.dataset.cat;
+  activeFilterSub='全部';
+  renderFilterCats();
+  filterETFs();
+});
+
+document.getElementById('filterSubcats').addEventListener('click',e=>{
+  const t=e.target.closest('.filter-subcat');
+  if(!t)return;
+  activeFilterSub=t.dataset.sub;
+  renderFilterSubcats();
+  filterETFs();
+});
+
+document.querySelector('.filter-list-head').addEventListener('click',e=>{
+  const s=e.target.closest('span');
+  if(!s||!s.dataset.sort)return;
+  if(sortField===s.dataset.sort)sortDir=sortDir==='desc'?'asc':'desc';
+  else{sortField=s.dataset.sort;sortDir='desc'}
+  document.querySelectorAll('.filter-list-head span').forEach(x=>x.classList.remove('sorted'));
+  s.classList.add('sorted');
+  filterETFs();
+});
+
+function filterETFs(){
+  const q=(document.getElementById('searchInput').value||'').toLowerCase();
+  let list=etfData.filter(e=>{
+    if(q&&!e.name.toLowerCase().includes(q)&&!e.code.includes(q))return false;
+    if(activeFilterCat!=='全部'){
+      if(e.cat!==activeFilterCat&&!e.tags.includes(activeFilterCat))return false;
+    }
+    if(activeFilterSub!=='全部'&&activeFilterSub&&e.sub!==activeFilterSub)return false;
+    return true;
+  });
+  list.sort((a,b)=>{
+    let va,vb;
+    if(sortField==='name'){va=a.name;vb=b.name;return sortDir==='asc'?va.localeCompare(vb):vb.localeCompare(va)}
+    if(sortField==='price'){va=parseFloat(a.price);vb=parseFloat(b.price)}
+    else if(sortField==='chg'){va=a.chg;vb=b.chg}
+    else{va=parseFloat(a.vol);vb=parseFloat(b.vol)}
+    return sortDir==='asc'?va-vb:vb-va;
+  });
+  document.getElementById('filterList').innerHTML=list.map(e=>`<div class="filter-etf"><div class="fe-name"><div class="fn">${e.name}</div><div class="fc">${e.code}</div><div class="fe-tags">${e.tags.map(t=>`<span class="fe-tag">${t}</span>`).join('')}</div></div><span class="fe-price">${e.price}</span><span class="fe-chg ${e.chg>=0?'up':'down'}">${e.chg>=0?'+':''}${e.chg}%</span><span class="fe-vol">${e.vol}</span></div>`).join('')||'<div style="text-align:center;padding:40px;color:var(--text3);font-size:14px">暂无符合条件的ETF</div>';
+}
+filterETFs();
+
+// ===== EDUCATE - JSON DATA DRIVEN =====
+function renderEduStats(){
+  document.getElementById('eduArticleCount').textContent=eduData.stats.articles;
+  document.getElementById('eduVideoCount').textContent=eduData.stats.videos;
+  document.getElementById('eduReadCount').textContent=eduData.stats.reads;
+}
+renderEduStats();
+
+let eduCat='all';
+function renderEduCats(){
+  document.getElementById('eduCats').innerHTML=eduData.categories.map(c=>`<div class="edu-cat ${c.id===eduCat?'active':''}" data-id="${c.id}"><span class="ec-icon">${c.icon}</span><span class="ec-name">${c.name}</span></div>`).join('');
+}
+renderEduCats();
+
+document.getElementById('eduCats').addEventListener('click',e=>{
+  const t=e.target.closest('.edu-cat');
+  if(!t)return;
+  eduCat=t.dataset.id;
+  renderEduCats();
+  renderEduList();
+});
+
+function renderEduList(){
+  const list=eduCat==='all'?eduData.content:eduData.content.filter(e=>e.tag===tagMap[eduCat]);
+  document.getElementById('eduList').innerHTML=list.map(e=>`<div class="edu-item"><div class="edu-cover">${e.type==='video'?'<div class="video-tag">▶ '+e.duration+'</div>':''}</div><div class="edu-info"><div class="ei-title">${e.title}</div><div class="ei-desc">${e.desc}</div><div class="ei-meta"><div class="ei-left"><span class="ei-tag">${e.tag}</span><span class="ei-level">${e.level}</span></div><span class="ei-views">👁 ${e.views}</span></div></div></div>`).join('');
+}
+renderEduList();
+
+// ===== FAQ =====
+document.getElementById('faqList').innerHTML=eduData.faq.map((f,i)=>`<div class="faq-item" data-idx="${i}"><div class="faq-q"><span class="faq-badge">Q</span><span class="faq-q-text">${f.q}</span><span class="faq-arrow">▼</span></div><div class="faq-a"><span class="faq-a-badge">A</span><span class="faq-a-text">${f.a}</span></div></div>`).join('');
+document.getElementById('faqList').addEventListener('click',e=>{
+  const item=e.target.closest('.faq-item');
+  if(!item)return;
+  item.classList.toggle('open');
+});
+</script>
+</body>
+</html>

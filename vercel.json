@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/etf-miniprogram-demo.html" }
+  ]
+}
